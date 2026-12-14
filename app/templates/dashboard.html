@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block page_heading %}{{ current_user.clinic_name }} overview{% endblock %}
+{% block content %}
+<div class="overview-hero">
+  <div><span class="eyebrow">CLINIC OVERVIEW · {{ today.strftime('%A, %d %B %Y')|upper }}</span><h1>Good day, {{ current_user.clinic_name }}.</h1><p>Your clinic at a glance. Monitor operations, manage patients and take action from one place.</p></div>
+  <div class="hero-actions"><a class="btn primary" href="{{ url_for('main.new_sale') }}">＋ Create sale</a><a class="btn secondary" href="{{ url_for('main.appointment_form') }}">＋ Appointment</a></div>
+</div>
+<div class="overview-section-head"><div><h3>Clinic snapshot</h3><p>Key numbers across your clinic</p></div><span class="pill">Live overview</span></div>
+<div class="stats-grid overview-stats">
+  <a class="stat-card" href="{{ url_for('main.inventory') }}"><div class="stat-top">Medicine products <span class="stat-icon blue">▤</span></div><strong>{{ medicines|length }}</strong><small>{{ total_units }} total units in stock</small></a>
+  <a class="stat-card" href="{{ url_for('main.inventory') }}"><div class="stat-top">Low stock items <span class="stat-icon amber">!</span></div><strong>{{ low|length }}</strong><small>{{ out_of_stock|length }} currently out of stock</small></a>
+  <a class="stat-card" href="{{ url_for('main.appointments') }}"><div class="stat-top">Upcoming appointments <span class="stat-icon teal">▣</span></div><strong>{{ upcoming_appointments_count }}</strong><small>{{ pending_appointments }} awaiting approval</small></a>
+  <a class="stat-card" href="{{ url_for('main.vaccinations') }}"><div class="stat-top">Vaccination schedules <span class="stat-icon violet">♡</span></div><strong>{{ upcoming_vaccinations_count }}</strong><small>{{ pending_vaccinations }} awaiting approval</small></a>
+  <a class="stat-card" href="{{ url_for('main.sales') }}"><div class="stat-top">Verified revenue <span class="stat-icon teal">₹</span></div><strong>₹{{ '%.2f'|format(revenue) }}</strong><small>Approved demo payments</small></a>
+  <a class="stat-card" href="{{ url_for('main.sales') }}"><div class="stat-top">Pending payments <span class="stat-icon amber">₹</span></div><strong>{{ pending }}</strong><small>Need payment review</small></a>
+</div>
+<div class="overview-section-head"><div><h3>Quick actions</h3><p>Jump straight into common clinic tasks</p></div></div>
+<div class="quick-grid overview-quick">
+  <a class="quick-card" href="{{ url_for('main.inventory') }}"><span>＋</span><b>Add medicine</b><small>Add or update pharmacy stock</small></a>
+  <a class="quick-card" href="{{ url_for('main.new_sale') }}"><span>₹</span><b>Record a sale</b><small>Create a receipt and payment QR</small></a>
+  <a class="quick-card" href="{{ url_for('main.appointment_form') }}"><span>▣</span><b>Doctor appointment</b><small>Create a patient bill and QR</small></a>
+  <a class="quick-card" href="{{ url_for('main.vaccination_form') }}"><span>♡</span><b>Vaccination</b><small>Register a vaccine and generate bill</small></a>
+  <a class="quick-card" href="{{ url_for('main.staff') }}"><span>♙</span><b>Manage staff</b><small>View team and monthly fees</small></a>
+  <a class="quick-card" href="{{ url_for('main.notifications') }}"><span>♧</span><b>Notifications</b><small>Review alerts and updates</small></a>
+</div>
+<div class="overview-section-head"><div><h3>Clinic operations</h3><p>Inventory, appointments, vaccinations and team at a glance</p></div></div>
+<div class="overview-columns">
+ <section class="panel"><div class="panel-head"><div><h3>Inventory watch</h3><p>Stock levels and expiry alerts</p></div><a href="{{ url_for('main.inventory') }}">Manage inventory →</a></div>
+  {% for m in low[:5] %}<div class="watch-row"><span class="watch-dot"></span><div><b>{{ m.name }}</b><small>{{ m.quantity }} units remaining · reorder at {{ m.reorder_level }}</small></div><span class="watch-tag">{% if m.quantity <= 0 %}Out of stock{% else %}Low stock{% endif %}</span></div>{% else %}<div class="empty-state compact">No low-stock medicines.</div>{% endfor %}
+  {% if expiring %}<div class="subheading">Expiring within 60 days</div>{% for m in expiring[:4] %}<div class="watch-row"><span class="watch-dot amber-dot"></span><div><b>{{ m.name }}</b><small>Expires {{ m.expiry_date.strftime('%d %b %Y') }}</small></div></div>{% endfor %}{% else %}<div class="subheading">No medicines expiring in the next 60 days.</div>{% endif %}
+ </section>
+ <section class="panel"><div class="panel-head"><div><h3>Upcoming appointments</h3><p>Next scheduled doctor visits</p></div><a href="{{ url_for('main.appointments') }}">View all →</a></div>
+  {% for a in upcoming_appointments %}<div class="overview-record"><div class="record-avatar">{{ a.patient_name[:1]|upper }}</div><div class="record-main"><b>{{ a.patient_name }}</b><small>{{ a.doctor_name or 'General Physician' }} · {{ a.requested_date.strftime('%d %b %Y') }} · {{ a.preferred_time or 'Time not set' }}</small></div><span class="status {{ a.status|lower|replace(' ','-') }}">{{ a.status }}</span></div>{% else %}<div class="empty-state compact">No upcoming appointments.</div>{% endfor %}
+ </section>
+ <section class="panel"><div class="panel-head"><div><h3>Vaccination schedule</h3><p>Upcoming patient vaccinations</p></div><a href="{{ url_for('main.vaccinations') }}">View all →</a></div>
+  {% for v in upcoming_vaccinations %}<div class="overview-record"><div class="record-avatar vaccine-avatar">♡</div><div class="record-main"><b>{{ v.patient_name }}</b><small>{{ v.vaccine_name }} · {{ v.dose or 'Dose not specified' }} · {{ v.preferred_date.strftime('%d %b %Y') }}</small></div><span class="status {{ v.status|lower|replace(' ','-') }}">{{ v.status }}</span></div>{% else %}<div class="empty-state compact">No upcoming vaccinations.</div>{% endfor %}
+ </section>
+ <section class="panel"><div class="panel-head"><div><h3>Staff overview</h3><p>Clinic team and monthly fee summary</p></div><a href="{{ url_for('main.staff') }}">Manage staff →</a></div>
+  <div class="staff-summary"><strong>{{ members|length }}</strong><span>Team members</span><strong>₹{{ '%.2f'|format(members|sum(attribute='monthly_fee')) }}</strong><span>Combined monthly fees</span></div>
+  {% for m in members[:4] %}<div class="overview-record"><div class="record-avatar staff-avatar">{{ m.name[:1]|upper }}</div><div class="record-main"><b>{{ m.name }}</b><small>{{ m.role }}</small></div><span class="record-amount">₹{{ '%.0f'|format(m.monthly_fee) }}</span></div>{% else %}<div class="empty-state compact">No staff records added yet.</div>{% endfor %}
+ </section>
+</div>
+<div class="overview-section-head"><div><h3>Recent activity</h3><p>Latest sales, payment updates and clinic notifications</p></div></div>
+<div class="overview-columns activity-columns">
+ <section class="panel"><div class="panel-head"><div><h3>Recent sales & receipts</h3><p>Latest pharmacy transactions</p></div><a href="{{ url_for('main.sales') }}">All sales →</a></div><div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody>{% for s in sales %}<tr><td><a class="table-link" href="{{ url_for('main.receipt',sale_id=s.id) }}">{{ s.receipt_no }}</a></td><td>{{ s.customer_name }}</td><td>₹{{ '%.2f'|format(s.total) }}</td><td><span class="status {{ s.status|lower|replace(' ','-') }}">{{ s.status }}</span></td></tr>{% else %}<tr><td colspan="4" class="empty-state">No sales recorded yet.</td></tr>{% endfor %}</tbody></table></div></section>
+ <section class="panel"><div class="panel-head"><div><h3>Notifications</h3><p>System alerts and payment confirmations</p></div><a href="{{ url_for('main.notifications') }}">All alerts →</a></div>{% for n in notifications %}<div class="notification-row"><span class="notification-icon">♧</span><div><b>{{ n.title }}</b><p>{{ n.message }}</p><small>{{ n.created_at.strftime('%d %b · %I:%M %p') }}</small></div></div>{% else %}<div class="empty-state compact">No notifications yet.</div>{% endfor %}</section>
+</div>
+<div class="overview-footer-note"><span>✚</span><div><b>MediCare clinic workspace</b><p>Use the sidebar to open each module for full records, editing and management tools. Payment QR codes in this prototype are simulated and do not collect real money.</p></div></div>
+{% endblock %}

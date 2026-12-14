@@ -1,0 +1,22 @@
+databases:
+  - name: medicare-db
+    plan: free
+    databaseName: medicare
+    user: medicare_user
+services:
+  - type: web
+    name: medicare-clinic
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: medicare-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_BASE_URL
+        sync: false

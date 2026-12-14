@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}Patient services{% endblock %}{% block public_content %}
+<div class="public-card public-card-wide">
+  <div class="public-brand"><span class="brand-icon">✚</span><b>MediCare</b></div>
+  <span class="eyebrow">PATIENT SERVICES</span>
+  <h1>{{ 'Book a doctor appointment' if form_type=='appointment' else 'Apply for vaccination' }}</h1>
+  <p class="muted">Share your details and preferred schedule. The clinic team will contact you to confirm availability.</p>
+  <div class="service-switch"><a class="{{ 'selected' if form_type=='appointment' else '' }}" href="{{ url_for('main.book_appointment') }}">Doctor appointment</a><a class="{{ 'selected' if form_type=='vaccination' else '' }}" href="{{ url_for('main.book_vaccination') }}">Vaccination</a></div>
+  <form method="post" class="public-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div><label>Patient name</label><input name="patient_name" autocomplete="name" placeholder="Full name" required></div>
+      <div><label>Phone number</label><input name="phone" type="tel" autocomplete="tel" placeholder="Contact number" required></div>
+      {% if form_type=='appointment' %}
+      <div><label>Select doctor / department</label><select name="doctor_name" required><option value="General Physician">General Physician</option><option>Cardiologist</option><option>Dermatologist</option><option>Paediatrician</option><option>Orthopaedic</option><option>Dentist</option><option>Gynaecologist</option><option>Other / Not sure</option></select></div>
+      <div><label>Preferred time</label><select name="preferred_time" required><option>Any available time</option><option>09:00 AM – 11:00 AM</option><option>11:00 AM – 01:00 PM</option><option>02:00 PM – 04:00 PM</option><option>04:00 PM – 06:00 PM</option></select></div>
+      <div><label>Preferred date</label><input name="requested_date" type="date" min="{{ today }}" required></div>
+      <div class="span-2"><label>Reason for visit</label><textarea name="reason" rows="3" placeholder="Briefly describe your concern (optional)"></textarea></div>
+      {% else %}
+      <div><label>Vaccine name</label><input name="vaccine_name" placeholder="e.g. Influenza, Hepatitis B" required></div>
+      <div><label>Dose</label><select name="dose" required><option>First dose</option><option>Second dose</option><option>Booster dose</option><option>Not sure</option></select></div>
+      <div><label>Preferred date</label><input name="preferred_date" type="date" min="{{ today }}" required></div>
+      {% endif %}
+    </div>
+    <button class="btn primary full public-submit" type="submit">{{ 'Request appointment' if form_type=='appointment' else 'Submit vaccination request' }} <span>→</span></button>
+  </form>
+  <div class="public-foot">Your request is pending until the clinic confirms it. For urgent medical concerns, contact emergency services.</div>
+</div>{% endblock %}
